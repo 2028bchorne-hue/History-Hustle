@@ -1,0 +1,225 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>History Hustle</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#f8fafc;font-family:Arial,sans-serif}
+header{padding:22px;text-align:center;background:#17243a;border-bottom:2px solid #e6a23c}
+header h1{margin:0;color:#f6b94b;font-size:34px}
+header p{color:#cbd5e1}
+main{max-width:900px;margin:25px auto;padding:16px}
+.panel{background:#1c2b42;border:1px solid #354761;border-radius:14px;padding:22px;margin-bottom:18px}
+h2{color:#f6b94b}
+button{background:#e6a23c;color:#182235;border:0;border-radius:8px;padding:12px 18px;font-weight:bold;cursor:pointer;margin:5px}
+button:hover{background:#ffd078}
+button:disabled{opacity:.4;cursor:not-allowed}
+input,select{padding:12px;border-radius:7px;border:1px solid #64748b;background:#0f172a;color:white;margin:5px;max-width:100%}
+.hidden{display:none}
+.stat{display:inline-block;background:#263954;padding:10px 15px;border-radius:8px;margin:5px}
+.card{background:#263954;border:1px solid #52647d;padding:20px;border-radius:12px;margin:12px 0}
+.card h3{color:#ffd078;margin-top:0}
+.small{color:#cbd5e1;font-size:14px}
+.player{padding:10px;border-bottom:1px solid #43536a}
+#message{color:#ffd078;min-height:24px}
+</style>
+</head>
+<body>
+<header>
+<h1>HISTORY HUSTLE</h1>
+<p>Build your collection. Make history. Win the auction.</p>
+</header>
+<main>
+<section id="home" class="panel">
+<h2>Welcome to History Hustle!</h2>
+<p>Compete to collect the most important people, events, and ideas in American history.</p>
+<label>Your name:</label><br>
+<input id="name" placeholder="Enter your name" maxlength="20">
+<br>
+<button onclick="startGame()">Start a Game</button>
+<p class="small">This is the first local version. Online rooms will be added later.</p>
+</section>
+
+<section id="game" class="hidden">
+<div class="panel">
+<h2>Game Dashboard</h2>
+<div class="stat">Player: <b id="playerName"></b></div>
+<div class="stat">Money: $<b id="money">30</b></div>
+<div class="stat">Cards: <b id="cardCount">0</b></div>
+<div class="stat">Room Code: <b id="roomCode"></b></div>
+</div>
+
+<div class="panel">
+<h2>Your Secret Mission</h2>
+<p id="mission"></p>
+<p class="small">Complete your mission for 5 bonus points!</p>
+</div>
+
+<div class="panel">
+<h2>Live Auction</h2>
+<div id="auctionCard" class="card"></div>
+<p>Current bid: $<b id="bid">0</b></p>
+<button onclick="raiseBid(1)">Bid +$1</button>
+<button onclick="raiseBid(2)">Bid +$2</button>
+<button onclick="raiseBid(5)">Bid +$5</button>
+<button onclick="buyCard()">Buy at Current Bid</button>
+<button onclick="skipCard()">Pass</button>
+<p id="message"></p>
+</div>
+
+<div class="panel">
+<h2>Your Collection</h2>
+<div id="collection">You have not won any cards yet.</div>
+</div>
+
+<div class="panel">
+<h2>Leaderboard</h2>
+<div id="leaderboard"></div>
+</div>
+
+<button onclick="nextCard()">Next Auction Card</button>
+<button onclick="finishGame()">Finish Game</button>
+</section>
+
+<section id="results" class="panel hidden">
+<h2>Final Results</h2>
+<div id="finalScore"></div>
+<button onclick="location.reload()">Play Again</button>
+</section>
+</main>
+
+<script>
+const cards = [
+{title:"Declaration of Independence",year:"1776",standard:"SSUSH4",category:"Government",impact:5,detail:"The colonies declared independence from Great Britain."},
+{title:"Jamestown Founded",year:"1607",standard:"SSUSH1",category:"Colonization",impact:3,detail:"The first permanent English settlement in North America."},
+{title:"Mayflower Compact",year:"1620",standard:"SSUSH2",category:"Government",impact:3,detail:"An early agreement for self-government in Plymouth."},
+{title:"French and Indian War",year:"1754–1763",standard:"SSUSH3",category:"War",impact:4,detail:"A conflict that helped lead to new British taxes on the colonies."},
+{title:"Boston Tea Party",year:"1773",standard:"SSUSH3",category:"Revolution",impact:4,detail:"Colonists protested British taxation by dumping tea into Boston Harbor."},
+{title:"Battle of Saratoga",year:"1777",standard:"SSUSH4",category:"War",impact:5,detail:"An American victory that helped gain French support."},
+{title:"U.S. Constitution",year:"1787",standard:"SSUSH5",category:"Government",impact:5,detail:"Created the framework of the federal government."},
+{title:"Bill of Rights",year:"1791",standard:"SSUSH5",category:"Government",impact:5,detail:"The first ten amendments protected individual freedoms."},
+{title:"Louisiana Purchase",year:"1803",standard:"SSUSH6",category:"Expansion",impact:4,detail:"Doubled the size of the United States."},
+{title:"War of 1812",year:"1812–1815",standard:"SSUSH6",category:"War",impact:3,detail:"A war between the United States and Great Britain."},
+{title:"Indian Removal Act",year:"1830",standard:"SSUSH7",category:"Government",impact:4,detail:"Led to the forced removal of Native Americans from their homelands."},
+{title:"Missouri Compromise",year:"1820",standard:"SSUSH8",category:"Slavery",impact:4,detail:"Attempted to balance free and slave states."},
+{title:"Dred Scott Decision",year:"1857",standard:"SSUSH8",category:"Government",impact:4,detail:"The Supreme Court ruled against the rights of enslaved people and African Americans."},
+{title:"Emancipation Proclamation",year:"1863",standard:"SSUSH9",category:"Civil War",impact:5,detail:"Declared enslaved people in rebelling areas to be free."},
+{title:"Gettysburg",year:"1863",standard:"SSUSH9",category:"Civil War",impact:5,detail:"A major Union victory during the Civil War."},
+{title:"13th Amendment",year:"1865",standard:"SSUSH10",category:"Reconstruction",impact:5,detail:"Abolished slavery in the United States."},
+{title:"Transcontinental Railroad",year:"1869",standard:"SSUSH11",category:"Technology",impact:4,detail:"Connected the eastern and western railroad networks."},
+{title:"Dawes Act",year:"1887",standard:"SSUSH12",category:"Westward Expansion",impact:3,detail:"Divided tribal lands into individual allotments."},
+{title:"Women's Suffrage",year:"1920",standard:"SSUSH13",category:"Reform",impact:5,detail:"The 19th Amendment protected women's right to vote."},
+{title:"Spanish-American War",year:"1898",standard:"SSUSH14",category:"Foreign Policy",impact:4,detail:"Expanded American influence overseas."},
+{title:"World War I",year:"1917–1918 US involvement",standard:"SSUSH15",category:"War",impact:5,detail:"The United States joined the Allied Powers."},
+{title:"Harlem Renaissance",year:"1920s",standard:"SSUSH16",category:"Culture",impact:4,detail:"A major growth of African American art, music, and literature."},
+{title:"Stock Market Crash",year:"1929",standard:"SSUSH17",category:"Economics",impact:5,detail:"Helped trigger the Great Depression."},
+{title:"Social Security Act",year:"1935",standard:"SSUSH18",category:"Government",impact:5,detail:"Created a system of support for retired workers and others."},
+{title:"Pearl Harbor",year:"1941",standard:"SSUSH19",category:"World War II",impact:5,detail:"The attack led the United States to enter World War II."},
+{title:"Marshall Plan",year:"1948",standard:"SSUSH20",category:"Cold War",impact:4,detail:"Provided economic aid to help rebuild Europe."},
+{title:"Brown v. Board of Education",year:"1954",standard:"SSUSH20",category:"Civil Rights",impact:5,detail:"The Supreme Court ruled school segregation unconstitutional."},
+{title:"Civil Rights Act",year:"1964",standard:"SSUSH21",category:"Civil Rights",impact:5,detail:"Banned segregation and discrimination in many public areas."},
+{title:"Watergate",year:"1972–1974",standard:"SSUSH22",category:"Government",impact:4,detail:"A political scandal that led President Nixon to resign."},
+{title:"Fall of the Soviet Union",year:"1991",standard:"SSUSH23",category:"Foreign Policy",impact:5,detail:"Marked the end of the Cold War."}
+];
+
+const missions = [
+{label:"War Historian",test:c=>c.category.includes("War")||c.category.includes("Civil War")||c.category.includes("World War II")},
+{label:"Government Expert",test:c=>c.category==="Government"},
+{label:"Reform Champion",test:c=>c.category==="Reform"||c.category==="Civil Rights"},
+{label:"Technology Builder",test:c=>c.category==="Technology"},
+{label:"Expansion Expert",test:c=>c.category==="Expansion"||c.category==="Westward Expansion"},
+{label:"Cold War Specialist",test:c=>c.category==="Cold War"||c.title==="Fall of the Soviet Union"}
+];
+
+let player="",money=30,bid=0,collection=[],round=0,deck=[],mission=null;
+
+function startGame(){
+ player=document.getElementById("name").value.trim();
+ if(!player){alert("Enter your name first!");return;}
+ document.getElementById("home").classList.add("hidden");
+ document.getElementById("game").classList.remove("hidden");
+ document.getElementById("playerName").textContent=player;
+ document.getElementById("roomCode").textContent=Math.random().toString(36).substring(2,8).toUpperCase();
+ mission=missions[Math.floor(Math.random()*missions.length)];
+ document.getElementById("mission").textContent=mission.label+": Collect cards related to your mission.";
+ deck=[...cards].sort(()=>Math.random()-.5);
+ showCard();
+ update();
+}
+
+function showCard(){
+ if(round>=deck.length){finishGame();return;}
+ bid=0;
+ const c=deck[round];
+ document.getElementById("bid").textContent=bid;
+ document.getElementById("message").textContent="";
+ document.getElementById("auctionCard").innerHTML=
+ `<h3>${c.title} (${c.year})</h3>
+ <p>${c.detail}</p>
+ <p><b>Georgia Standard:</b> ${c.standard}</p>
+ <p><b>Category:</b> ${c.category}</p>
+ <p><b>Historical Impact:</b> ${c.impact}/5</p>`;
+}
+
+function raiseBid(amount){
+ if(money<bid+amount){document.getElementById("message").textContent="You don't have enough money!";return;}
+ bid+=amount;
+ document.getElementById("bid").textContent=bid;
+ document.getElementById("message").textContent="Your bid is now $"+bid+".";
+}
+
+function buyCard(){
+ if(bid===0){document.getElementById("message").textContent="Place a bid first!";return;}
+ if(bid>money){return;}
+ collection.push(deck[round]);
+ money-=bid;
+ document.getElementById("message").textContent="You won "+deck[round].title+"!";
+ update();
+}
+
+function skipCard(){
+ document.getElementById("message").textContent="You passed on this card.";
+ round++;
+ setTimeout(showCard,500);
+}
+
+function nextCard(){
+ round++;
+ showCard();
+}
+
+function score(){
+ let total=collection.reduce((sum,c)=>sum+c.impact,0);
+ let bonus=collection.filter(c=>mission.test(c)).length>=3?5:0;
+ return total+bonus;
+}
+
+function update(){
+ document.getElementById("money").textContent=money;
+ document.getElementById("cardCount").textContent=collection.length;
+ document.getElementById("collection").innerHTML=collection.length?
+ collection.map(c=>`<div class="player"><b>${c.title}</b> — ${c.standard} <span class="small">(${c.category})</span></div>`).join("")
+ :"You have not won any cards yet.";
+ document.getElementById("leaderboard").innerHTML=
+ `<div class="player"><b>${player}</b> — ${score()} points | $${money} remaining</div>`;
+}
+
+function finishGame(){
+ document.getElementById("game").classList.add("hidden");
+ document.getElementById("results").classList.remove("hidden");
+ let matches=collection.filter(c=>mission.test(c)).length;
+ let bonus=matches>=3?5:0;
+ document.getElementById("finalScore").innerHTML=
+ `<h3>${player}: ${score()} points</h3>
+ <p>Cards collected: ${collection.length}</p>
+ <p>Money remaining: $${money}</p>
+ <p>Mission cards collected: ${matches}</p>
+ <p>Mission bonus: ${bonus} points</p>
+ <p class="small">Great job playing History Hustle!</p>`;
+}
+</script>
+</body>
+</html>
